@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql" 
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(CUSTOMER)
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings  Booking[]
+
+  @@map("users")
+}
+
+model Studio {
+  id           String    @id @default(cuid())
+  name         String
+  description  String
+  pricePerHour Int
+  capacity     Int
+  photo        String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  bookings     Booking[]
+
+  @@map("studios")
+}
+
+model Booking {
+  id          String         @id @default(cuid())
+  customerId  String
+  studioId    String
+  bookingDate DateTime
+  startAt     DateTime
+  endAt       DateTime
+  totalPrice  Int
+  status      BookingStatus  @default(WAITING_PAYMENT)
+  notes       String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  customer    User           @relation(fields: [customerId], references: [id])
+  studio      Studio         @relation(fields: [studioId], references: [id])
+  payment     Payment?
+
+  @@map("bookings")
+}
+
+model Payment {
+  id        String         @id @default(cuid())
+  bookingId String         @unique
+  amount    Int
+  method    String         @default("midtrans")
+  snapToken String?
+  status    PaymentStatus  @default(PENDING)
+  paidAt    DateTime?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  booking   Booking        @relation(fields: [bookingId], references: [id])
+
+  @@map("payments")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum BookingStatus {
+  WAITING_PAYMENT
+  PAID
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
